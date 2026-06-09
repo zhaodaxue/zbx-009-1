@@ -66,6 +66,22 @@ def check_voyage_conflict(voyage_id: int, db: Session = Depends(get_db)):
     return services.check_voyage_conflict(db, db_voyage)
 
 
+@router.post("/{voyage_id}/preview-conflict", response_model=ConflictCheckResult, summary="预览改期冲突检测")
+def preview_voyage_conflict(
+    voyage_id: int,
+    data: VoyageAdjust,
+    db: Session = Depends(get_db)
+):
+    db_voyage = crud.get_voyage(db, voyage_id=voyage_id)
+    if db_voyage is None:
+        raise HTTPException(status_code=404, detail="航次不存在")
+    if db_voyage.status == "departed":
+        raise HTTPException(status_code=400, detail="已放行航次不可调整")
+    if db_voyage.status == "cancelled":
+        raise HTTPException(status_code=400, detail="已取消航次不可调整")
+    return services.check_voyage_conflict(db, db_voyage, custom_departure=data.new_departure)
+
+
 @router.post("/{voyage_id}/adjust", response_model=Voyage, summary="调整出发时刻")
 def adjust_voyage(voyage_id: int, adjust_data: VoyageAdjust, db: Session = Depends(get_db)):
     db_voyage = crud.get_voyage(db, voyage_id=voyage_id)
