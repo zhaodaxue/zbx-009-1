@@ -1,0 +1,27 @@
+services:
+  backend:
+    build: ./backend
+    container_name: raft-backend
+    ports:
+      - "0.0.0.0:8000:8000"
+    environment:
+      - DATABASE_URL=sqlite:///./data/raft_scheduling.db
+    volumes:
+      - ./backend/data:/app/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: raft-frontend
+    ports:
+      - "0.0.0.0:3000:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
